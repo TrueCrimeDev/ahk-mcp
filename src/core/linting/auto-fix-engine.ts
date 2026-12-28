@@ -172,9 +172,6 @@ export class AutoFixEngine {
       case 'string-termination':
         return this.fixUnterminatedString(lines, lineIndex);
 
-      case 'invalid-escape':
-        return this.fixInvalidEscape(lines, lineIndex, error);
-
       case 'function-spacing':
         return this.fixFunctionSpacing(lines, lineIndex);
 
@@ -206,28 +203,6 @@ export class AutoFixEngine {
       lines[lineIndex] = line + '"';
     }
 
-    return { success: true };
-  }
-
-  /**
-   * Fix invalid escape sequence (change \n to `n, etc.)
-   */
-  private fixInvalidEscape(
-    lines: string[],
-    lineIndex: number,
-    error: LintError
-  ): { success: boolean; error?: string } {
-    const line = lines[lineIndex];
-
-    // Replace backslash escapes with backtick escapes
-    const fixed = line
-      .replace(/\\n/g, '`n')
-      .replace(/\\r/g, '`r')
-      .replace(/\\t/g, '`t')
-      .replace(/\\"/g, '`"')
-      .replace(/\\'/g, "`'");
-
-    lines[lineIndex] = fixed;
     return { success: true };
   }
 

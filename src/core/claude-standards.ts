@@ -1,5 +1,6 @@
 import type { StandardViolation, ClaudeStandard } from '../types/index.js';
 import logger from '../logger.js';
+import { codeLines } from '../utils/ahk-source-text.js';
 
 export class ClaudeStandardsEngine {
   private standards: ClaudeStandard[] = [];
@@ -80,6 +81,7 @@ export class ClaudeStandardsEngine {
   validateCode(code: string): StandardViolation[] {
     const violations: StandardViolation[] = [];
     const lines = code.split('\n');
+    const maskedLines = codeLines(code);
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
       const line = lines[lineIndex];
@@ -87,7 +89,8 @@ export class ClaudeStandardsEngine {
 
       // Check each standard against the current line
       for (const standard of this.standards) {
-        const violation = this.checkStandard(line, lineNumber, standard);
+        const source = standard.name === 'no_new_keyword' ? (maskedLines[lineIndex] ?? '') : line;
+        const violation = this.checkStandard(source, lineNumber, standard);
         if (violation) {
           violations.push(violation);
         }

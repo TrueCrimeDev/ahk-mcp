@@ -3,6 +3,7 @@
  * Detects semantic errors, style issues, and potential problems
  */
 
+import { codeLines } from '../utils/ahk-source-text.js';
 import { AhkLexer, Token, TokenType } from './ahk-lexer.js';
 import {
   AhkParser,
@@ -450,20 +451,20 @@ export class AhkLinter {
 
   private checkFormatting(): void {
     // Check for inconsistent indentation
-    const lines = this.source.split('\n');
-    let expectedIndent = 0;
+    const lines = codeLines(this.source);
+    let depth = 0;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const trimmed = line.trim();
 
-      if (trimmed === '' || trimmed.startsWith(';')) continue;
+      if (trimmed === '') continue;
 
       const actualIndent = line.length - line.trimStart().length;
 
-      // Simple indentation check (could be more sophisticated)
-      if (trimmed.includes('{')) expectedIndent += 4;
-      if (trimmed.includes('}')) expectedIndent = Math.max(0, expectedIndent - 4);
+      // A line that opens a block sits at the outer level; leading closing braces end theirs
+      const leadingClosers = (/^[}\s]+/.exec(trimmed)?.[0] ?? '').replace(/\s/g, '').length;
+      const expectedIndent = Math.max(0, depth - leadingClosers) * 4;
 
       if (actualIndent !== expectedIndent && expectedIndent > 0) {
         this.addDiagnostic(
@@ -475,6 +476,11 @@ export class AhkLinter {
           i + 1,
           actualIndent + 1
         );
+      }
+
+      for (const char of trimmed) {
+        if (char === '{') depth++;
+        else if (char === '}') depth = Math.max(0, depth - 1);
       }
     }
   }

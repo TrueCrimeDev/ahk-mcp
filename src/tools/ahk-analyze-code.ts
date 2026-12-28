@@ -2,6 +2,7 @@ import { z } from 'zod/v3';
 import fs from 'fs/promises';
 import path from 'path';
 import { AhkCompiler } from '../compiler/ahk-compiler.js';
+import { codeLines } from '../utils/ahk-source-text.js';
 import type { LintDiagnostic } from '../compiler/ahk-linter.js';
 import type { SemanticToken } from '../compiler/ahk-semantic-tokens.js';
 import logger from '../logger.js';
@@ -356,6 +357,7 @@ export class AhkAnalyzeTool {
   ): Array<{ line: number; message: string; code: string; suggestion?: string }> {
     const issues: Array<{ line: number; message: string; code: string; suggestion?: string }> = [];
     const lines = code.split('\n');
+    const maskedLines = codeLines(code);
 
     lines.forEach((line, index) => {
       const lineNum = index + 1;
@@ -377,16 +379,14 @@ export class AhkAnalyzeTool {
 
       // 2. Check for "new" keyword usage
       const newKeywordRegex = /\bnew\s+\w+/g;
-      if (newKeywordRegex.test(line)) {
-        const match = line.match(newKeywordRegex);
-        if (match) {
-          issues.push({
-            line: lineNum,
-            message: 'Remove "new" keyword in AutoHotkey v2',
-            code: trimmedLine,
-            suggestion: match[0].replace('new ', ''),
-          });
-        }
+      const newKeywordMatch = maskedLines[index]?.match(newKeywordRegex);
+      if (newKeywordMatch) {
+        issues.push({
+          line: lineNum,
+          message: 'Remove "new" keyword in AutoHotkey v2',
+          code: trimmedLine,
+          suggestion: newKeywordMatch[0].replace('new ', ''),
+        });
       }
 
       // 3. Check for assignment operator (= instead of :=)
@@ -471,17 +471,6 @@ export class AhkAnalyzeTool {
           message: 'Old-style hotkey with "return" - use function syntax in AutoHotkey v2',
           code: trimmedLine,
           suggestion: 'Use "Hotkey::FunctionName" or "Hotkey::() => Action"',
-        });
-      }
-
-      // 10. Check for quotes that should use backticks for escaping
-      const quoteEscapeRegex = /\\"/g;
-      if (quoteEscapeRegex.test(line)) {
-        issues.push({
-          line: lineNum,
-          message: 'Use backticks to escape quotes in AutoHotkey v2 strings',
-          code: trimmedLine,
-          suggestion: 'Use `" instead of \\"',
         });
       }
     });
