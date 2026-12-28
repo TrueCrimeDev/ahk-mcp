@@ -8,7 +8,6 @@
  * - Balanced braces, parentheses, brackets
  * - Unterminated strings
  * - V1 syntax patterns
- * - Invalid escape sequences
  * - Basic structure errors
  */
 
@@ -53,7 +52,6 @@ export class FastSyntaxChecker {
     this.checkBraceMatching(content, errors);
     this.checkStringTermination(content, errors);
     this.checkV1Syntax(content, warnings);
-    this.checkEscapeSequences(content, warnings);
     this.checkCommonMistakes(content, errors, warnings);
 
     return {
@@ -232,32 +230,6 @@ export class FastSyntaxChecker {
           rule,
           severity: 'warning',
           fixable: false, // Would need semantic analysis
-        });
-      }
-    }
-  }
-
-  /**
-   * Check for invalid escape sequences
-   */
-  private checkEscapeSequences(content: string, warnings: LintError[]): void {
-    // AutoHotkey v2 uses backtick (`) for escaping
-    const invalidEscapes = /\\[nrt"']/g;
-
-    let match;
-    while ((match = invalidEscapes.exec(content)) !== null) {
-      // Make sure it's in a string
-      if (this.isInString(content, match.index)) {
-        const line = this.getLineNumber(content, match.index);
-        const escapedChar = match[0][1];
-
-        warnings.push({
-          line,
-          message: `Invalid escape sequence: ${match[0]}. Use backtick: \`${escapedChar}`,
-          rule: 'invalid-escape',
-          severity: 'warning',
-          fixable: true,
-          fix: `Replace ${match[0]} with \`${escapedChar}`,
         });
       }
     }

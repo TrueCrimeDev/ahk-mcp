@@ -6,6 +6,7 @@ import { safeParse } from '../core/validation-middleware.js';
 import { assertAllowedPath } from '../core/path-policy.js';
 import { activeFile } from '../core/active-file.js';
 import { toolSettings } from '../core/tool-settings.js';
+import { blankStrings, stripComment } from '../utils/ahk-source-text.js';
 import { createErrorResponse } from '../utils/response-helpers.js';
 import {
   getThqbySession,
@@ -154,22 +155,6 @@ interface LspWorkspaceEdit {
 // Text helpers (also used by the fallback)
 // ---------------------------------------------------------------------------
 
-/** Remove a trailing `;` comment (AHK: only at line start or after whitespace). */
-function stripComment(line: string): string {
-  let quote: string | null = null;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quote) {
-      if (ch === '`') i++;
-      else if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === ';' && (i === 0 || /\s/.test(line[i - 1] ?? ''))) return line.slice(0, i);
-  }
-  return line;
-}
-
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -202,32 +187,6 @@ export function findOccurrences(
     }
   }
   return results;
-}
-
-/** Replace string literal contents with spaces so searches skip them, keeping columns. */
-function blankStrings(line: string): string {
-  let out = '';
-  let quote: string | null = null;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i] ?? '';
-    if (quote) {
-      if (ch === '`') {
-        out += '  ';
-        i++;
-        continue;
-      }
-      if (ch === quote) {
-        quote = null;
-        out += ch;
-        continue;
-      }
-      out += ' ';
-      continue;
-    }
-    if (ch === '"' || ch === "'") quote = ch;
-    out += ch;
-  }
-  return out;
 }
 
 /**
